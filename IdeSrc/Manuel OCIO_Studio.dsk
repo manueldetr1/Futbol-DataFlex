@@ -1,32 +1,41 @@
 [Workspace]
 CurrentProject=WebApp.src
 Location=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\IdeSrc\Manuel OCIO_Studio.dsk
-CreateNew=3
+CreateNew=-1
 [TabWindows]
 GroupCount=1
 HorizontalGroups=1
 [TabGroup0]
 GroupSize=40
-SelectedTab=1
+SelectedTab=2
 [Window0]
-Filename=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\AppSrc\WebApp.src
-ViewType=1
+Filename=Workspace Dashboard
+ViewType=101
 Top=26
 Left=0
 Bottom=963
 Right=1957
-CursorLine=0
-CursorColumn=0
 TabIndex=0
 TabGroup=0
 [Window1]
-Filename=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\AppSrc\ZoomJugador.wo
+Filename=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\AppHtml\Index.html
 ViewType=1
 Top=26
 Left=0
 Bottom=963
 Right=1957
-CursorLine=199
-CursorColumn=10
+CursorLine=44
+CursorColumn=7
 TabIndex=1
+TabGroup=0
+[Window2]
+Filename=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\AppHtml\CssStyle\application.css
+ViewType=1
+Top=26
+Left=0
+Bottom=963
+Right=1957
+CursorLine=190
+CursorColumn=1
+TabIndex=2
 TabGroup=0

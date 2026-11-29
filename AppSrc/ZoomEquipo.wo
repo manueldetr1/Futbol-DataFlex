@@ -1,5 +1,5 @@
 ﻿// C:\DataControl\DATAFLEX\Sprints_DATAFLEX\AppSrc\ZoomEquipo.wo
-// Detalles de Equipo
+// Detalles de Equipo (Vista enriquecida con Liga y Plantilla de Jugadores)
 //
 
 Use cWebView.pkg
@@ -7,14 +7,19 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebLabel.pkg
 Use SelectLiga.wo
+Use ZoomJugador.wo
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
 
 Object oZoomEquipo is a cWebView
     Set piColumnCount to 12
-    Set psCaption to "Detalles de Equipo"
+    Set psCaption to "Ficha del Club"
     Set peWebViewStyle to wvsDrilldown
     Set peViewType to vtZoom
     Set pbShowCaption to False
@@ -28,20 +33,31 @@ Object oZoomEquipo is a cWebView
         Set DDO_Server to oliga_DD
     End_Object 
 
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server to oequipo_DD
+        Set Constrain_File to equipo.File_Number
+    End_Object
+
     Set Main_DD to oequipo_DD
     Set Server  to oequipo_DD
-
 
     Object oWebMainPanel is a cWebPanel
         Set piColumnCount to 12
         WebSetResponsive piColumnCount rmMobile to 4
+
+        Object oTituloClubLbl is a cWebLabel
+            Set psCaption to "Información del Club"
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set psCSSClass to "SectionTitle"
+        End_Object
 
         Object oequipoNombre is a cWebForm
             Entry_Item equipo.Nombre
             Set piColumnSpan to 12
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
-            Set psLabel to "Nombre"
+            Set psLabel to "Nombre del Equipo"
         End_Object 
 
         Object oligaID is a cWebForm
@@ -49,7 +65,7 @@ Object oZoomEquipo is a cWebView
             Set piColumnSpan to 3
             Set piColumnIndex to 0
             Set peLabelPosition to lpTop
-            Set psLabel to "LigaID"
+            Set psLabel to "ID Liga"
             Set pbPromptButton to True
 
             WebRegisterPath ntNavigateForward oSelectLiga
@@ -58,6 +74,57 @@ Object oZoomEquipo is a cWebView
                 Send NavigatePath
             End_Procedure
         End_Object 
+
+        // Muestra automáticamente el nombre de la liga relacionada (solo lectura)
+        Object oligaNombre is a cWebForm
+            Entry_Item liga.Nombre
+            Set piColumnSpan to 9
+            Set piColumnIndex to 3
+            Set peLabelPosition to lpTop
+            Set psLabel to "Competición / Liga Actual"
+            Set pbReadOnly to True
+        End_Object
+
+        Object oTituloPlantillaLbl is a cWebLabel
+            Set psCaption to "Plantilla de Jugadores (Haz clic en un jugador para ver su ficha)"
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set psCSSClass to "SectionTitle"
+        End_Object
+
+        // Tabla interactiva con los jugadores del equipo
+        Object oJugadoresEquipoList is a cWebList
+            Set Server to ojugador_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piHeight to 260
+            Set pbAutoSearch to True
+            Set pbServerOnRowClick to True
+
+            WebRegisterPath ntNavigateForward oZoomJugador
+
+            Object ojugadorNombreCol is a cWebColumn
+                Entry_Item jugador.Nombre
+                Set psCaption to "Nombre"
+                Set piWidth to 35
+            End_Object
+
+            Object ojugadorApellidoCol is a cWebColumn
+                Entry_Item jugador.Apellido
+                Set psCaption to "Apellidos"
+                Set piWidth to 40
+            End_Object
+
+            Object ojugadorNacionalidadCol is a cWebColumn
+                Entry_Item jugador.Nacionalidad
+                Set psCaption to "Nacionalidad"
+                Set piWidth to 25
+            End_Object
+
+            Procedure OnRowClick String sRowId
+                Send NavigatePath
+            End_Procedure
+        End_Object
     End_Object 
 
     Object oActionGroup is a cWebMenuGroup
@@ -69,7 +136,6 @@ Object oZoomEquipo is a cWebView
             Procedure OnClick
                 Send Request_Save
             End_Procedure
-
         End_Object 
 
         Object oEditBtn is a cWebMenuItem
@@ -79,7 +145,6 @@ Object oZoomEquipo is a cWebView
                 Send ChangeEditMode True
                 Send SetActionButtons
             End_Procedure
-
         End_Object 
 
         Object oDeleteBtn is a cWebMenuItem
@@ -90,7 +155,6 @@ Object oZoomEquipo is a cWebView
             Procedure OnClick
                 Send Request_Delete
             End_Procedure
-
         End_Object 
 
         Object oCancelChangesBtn is a cWebMenuItem
@@ -100,7 +164,6 @@ Object oZoomEquipo is a cWebView
             Procedure OnClick
                 Send RefreshRecord
             End_Procedure
-
         End_Object 
     End_Object 
 
@@ -113,7 +176,6 @@ Object oZoomEquipo is a cWebView
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
 
-        // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
@@ -130,35 +192,16 @@ Object oZoomEquipo is a cWebView
     End_Procedure
 
     Procedure OnViewSaved Handle hoServer Boolean bChanged
-        // Close after save
         Send NavigateClose Self
     End_Procedure
 
-    // this will close the view after a delete
     Procedure OnViewDeleted Handle hoDDO
         Send NavigateClose Self
     End_Procedure
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
-        Case Begin
-            Case (NavigateData.eNavigateType = nfFromMain)
-                // If from main, this is a propbably a main file Select to Zoom.
-                Case Break
-
-            Case (NavigateData.eNavigateType = nfFromParent)
-                // If from parent, this is a constrained drill down.
-                Case Break
-
-            Case (NavigateData.eNavigateType = nfFromChild)
-                // If from child, this is a probably a parent Zoom from a Zoom.
-                Case Break
-
-            Case Else // must be nfUndefined
-
-        Case End
-
         Send SetActionButtons
-
+        Send FindFromTop of oJugadoresEquipoList
     End_Procedure
 
 End_Object
