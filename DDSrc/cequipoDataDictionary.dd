@@ -21,6 +21,39 @@ Class cequipoDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        Set Key_Field_State Field equipo.ID to True
+        Set Field_Option Field equipo.Nombre DD_REQUIRED to True
+
+        Set Field_Option Field equipo.LigaID DD_REQUIRED to True
+
+    End_Procedure
+
+    Function Validate_Save Returns Integer
+        Integer iRetVal
+
+        Forward Get Validate_Save to iRetVal
+        If (iRetVal <> 0) Function_Return iRetVal
+
+        // Solo comprobamos el límite si el equipo es nuevo (LigaID = 0)
+        // o si se está cambiando a una liga distinta a la que ya tenía
+        If (equipo.LigaID <> liga.ID) Begin
+            If (liga.Equipos >= liga.EquiposMax) Begin
+                Send UserError "No se puede asignar el equipo: la liga ya ha alcanzado su máximo de equipos." "Límite de equipos alcanzado"
+                Function_Return 1
+            End
+        End
+
+        Function_Return 0
+    End_Function
+
+    Procedure Update
+        Forward Send Update
+        Add 1 to liga.Equipos
+    End_Procedure
+
+    Procedure Backout
+        Forward Send Backout
+        Subtract 1 from liga.Equipos
     End_Procedure
 
 End_Class

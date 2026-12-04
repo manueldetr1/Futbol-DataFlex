@@ -175,6 +175,9 @@ Object oZoomEquipo is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        
+        // Bloquea el nombre si el equipo ya existe; lo deja editable si es nuevo
+        WebSet pbReadOnly of oequipoNombre to bHasRecord
 
         WebSet pbRender of oEditBtn to False
         WebSet pbRender of oSaveBtn to False
