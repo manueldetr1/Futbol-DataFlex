@@ -1,5 +1,5 @@
 ﻿// C:\DataControl\DATAFLEX\Sprints_DATAFLEX\AppSrc\ZoomJugador.wo
-// Detalles de Jugador (Ficha enriquecida con Club y Liga)
+// Detalles de Jugador (Ficha enriquecida con Club, Liga y Posiciones)
 //
 
 Use cWebView.pkg
@@ -10,12 +10,16 @@ Use cWebForm.pkg
 Use cWebCombo.pkg
 Use cWebButton.pkg
 Use cWebLabel.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 Use SelectEquipo.wo
-Use SelectPosicion.wo
+Use SelectJugadorPosicion.wo
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -36,6 +40,15 @@ Object oZoomJugador is a cWebView
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server to oequipo_DD
     End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Set Constrain_File to jugador.File_Number
+    End_Object
 
     Set Main_DD to ojugador_DD
     Set Server  to ojugador_DD
@@ -97,7 +110,6 @@ Object oZoomJugador is a cWebView
             End_Procedure
         End_Object 
 
-        // Nombre del club relacionado (solo lectura, se rellena solo al elegir equipo)
         Object oequipoNombre is a cWebForm
             Entry_Item equipo.Nombre
             Set piColumnSpan to 5
@@ -107,7 +119,6 @@ Object oZoomJugador is a cWebView
             Set pbReadOnly to True
         End_Object
 
-        // Nombre de la liga a la que pertenece ese club
         Object oligaNombre is a cWebForm
             Entry_Item liga.Nombre
             Set piColumnSpan to 5
@@ -117,16 +128,31 @@ Object oZoomJugador is a cWebView
             Set pbReadOnly to True
         End_Object
 
-        Object oVerPosicionesBtn is a cWebButton
+        Object oEditarPosicionesBtn is a cWebButton
             Set piColumnSpan to 4
             Set piColumnIndex to 0
-            Set psCaption to "Consultar Demarcaciones / Posiciones"
+            Set psCaption to "Editar Posiciones"
 
-            WebRegisterPath ntNavigateForwardCustom oSelectPosicion
+            WebRegisterPath ntNavigateForward oSelectJugadorPosicion
 
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
+        End_Object
+
+        Object oPosicionesJugadorList is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set piHeight to 180
+            Set pbShowHeader to True
+            Set piSortColumn to 0
+
+            Object oposicionNombreCol is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones del Jugador"
+                Set piWidth to 300
+            End_Object
         End_Object
     End_Object 
 
@@ -184,6 +210,9 @@ Object oZoomJugador is a cWebView
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
 
+        // El botón Editar Posiciones solo está activo si el jugador ya existe en BD
+        WebSet pbEnabled of oEditarPosicionesBtn to bHasRecord
+
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
         End
@@ -204,6 +233,12 @@ Object oZoomJugador is a cWebView
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Send SetActionButtons
+        Send FindFromTop of oPosicionesJugadorList
+    End_Procedure
+
+    Procedure OnNavigateBack tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Send SetActionButtons
+        Send FindFromTop of oPosicionesJugadorList
     End_Procedure
 
 End_Object
