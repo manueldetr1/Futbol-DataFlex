@@ -1,0 +1,203 @@
+﻿// C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\AppSrc\SubirFiles.wo
+// Gestión y subida de archivos PDF a carpetas blanco y negro
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropHelper.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir Archivos PDF"
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+
+    // Tamaño máximo permitido: 10 MB
+    Property BigInt piMaxTamanoBytes 10485760
+    Property Integer piArchivosSubidos 0
+
+    // Crea la carpeta 'blanco' o 'negro' si no existe, la registra para subidas y devuelve su ruta
+    Function ObtenerRutaCarpeta String sSubCarpeta Returns String
+        String sBasePath sRutaFinal
+        Boolean bExiste
+
+        Get psHome of (phoWorkspace(ghoApplication)) to sBasePath
+        If (Right(sBasePath, 1) <> "\") Begin
+            Move (sBasePath + "\") to sBasePath
+        End
+
+        Move (sBasePath + sSubCarpeta) to sRutaFinal
+        File_Exist sRutaFinal bExiste
+        If (not(bExiste)) Begin
+            Make_Directory sRutaFinal
+        End
+
+        If (ghoWebResourceManager <> 0) Begin
+            Send RegisterUploadFolder of ghoWebResourceManager sRutaFinal
+        End
+
+        Function_Return (sRutaFinal + "\")
+    End_Function
+
+    // Crea y autoriza ambas carpetas nada más abrir la vista
+    Procedure OnLoad
+        String sRuta
+        Forward Send OnLoad
+        Get ObtenerRutaCarpeta "blanco" to sRuta
+        Get ObtenerRutaCarpeta "negro" to sRuta
+    End_Procedure
+
+    // Valida extensión (solo sFileName) y tamaño (iBytes); no depende de sMime
+    Function PrepararDestinoPDF String sFileName BigInt iBytes String sSubCarpeta Returns String
+        String sNombreLimpio sExt sCarpeta
+        Integer iPos iSubidos
+        BigInt iMaxBytes
+
+        Move (Trim(sFileName)) to sNombreLimpio
+
+        // Extrae únicamente el nombre del fichero
+        Move (RightPos("\", sNombreLimpio)) to iPos
+        If (iPos > 0) Begin
+            Move (Mid(sNombreLimpio, Length(sNombreLimpio), iPos + 1)) to sNombreLimpio
+        End
+        Move (RightPos("/", sNombreLimpio)) to iPos
+        If (iPos > 0) Begin
+            Move (Mid(sNombreLimpio, Length(sNombreLimpio), iPos + 1)) to sNombreLimpio
+        End
+
+        // 1. Validación por extensión usando solo sFileName
+        Move (Lowercase(Right(sNombreLimpio, 4))) to sExt
+        If (sExt <> ".pdf") Begin
+            Send ShowInfoBox ("El archivo '" + sNombreLimpio + "' no es un PDF (.pdf) y por eso no se ha subido.") "Archivo no válido"
+            Function_Return ""
+        End
+
+        // 2. Validación de tamaño usando iBytes
+        Get piMaxTamanoBytes to iMaxBytes
+        If (iBytes <= 0) Begin
+            Send ShowInfoBox ("El archivo '" + sNombreLimpio + "' está vacío (0 bytes) y no se ha subido.") "Archivo vacío"
+            Function_Return ""
+        End
+        If (iBytes > iMaxBytes) Begin
+            Send ShowInfoBox ("El archivo '" + sNombreLimpio + "' pesa " + String(iBytes) + " bytes y supera el límite permitido (" + String(iMaxBytes) + " bytes). No se ha subido.") "Archivo demasiado grande"
+            Function_Return ""
+        End
+
+        Get ObtenerRutaCarpeta sSubCarpeta to sCarpeta
+        Get piArchivosSubidos to iSubidos
+        Set piArchivosSubidos to (iSubidos + 1)
+
+        Function_Return (sCarpeta + sNombreLimpio)
+    End_Function
+
+    Procedure MostrarResultadoSubida String sDestino
+        Integer iSubidos
+
+        Get piArchivosSubidos to iSubidos
+        Set piArchivosSubidos to 0
+
+        If (iSubidos > 0) Begin
+            Send ShowInfoBox ("Se subieron " + String(iSubidos) + " archivo(s) PDF correctamente a la carpeta '" + sDestino + "'.") "Subida completada"
+        End
+    End_Procedure
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        WebSetResponsive piColumnCount rmMobile to 4
+
+        Object oTituloLbl is a cWebLabel
+            Set psCaption to "Gestión de Documentos PDF"
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set psCSSClass to "SectionTitle"
+        End_Object
+
+        // Botón para subir PDFs directamente a la carpeta 'blanco'
+        Object oSubirBlancoBtn is a cWebFileUploadButton
+            Set psCaption to "Subir PDF a Blanco"
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
+            Set pbMultiFile to True
+
+            Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
+                String sDestino
+                Get PrepararDestinoPDF sFileName iBytes "blanco" to sDestino
+                Function_Return sDestino
+            End_Function
+
+            Procedure OnUploadFinished
+                Send MostrarResultadoSubida "blanco"
+            End_Procedure
+        End_Object
+
+        // Zona Drag & Drop 1: Carpeta 'blanco'
+        Object oBlancoGroup is a cWebGroup
+            Set psCaption to "Carpeta Blanco"
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set piColumnCount to 6
+            Set piMinHeight to 200
+
+            Object oBlancoHintLbl is a cWebLabel
+                Set psCaption to "Arrastra y suelta aquí tus archivos PDF para guardarlos en la carpeta 'blanco'."
+                Set piColumnSpan to 6
+                Set piColumnIndex to 0
+            End_Object
+        End_Object
+
+        // Zona Drag & Drop 2: Carpeta 'negro'
+        Object oNegroGroup is a cWebGroup
+            Set psCaption to "Carpeta Negro"
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set piColumnCount to 6
+            Set piMinHeight to 200
+
+            Object oNegroHintLbl is a cWebLabel
+                Set psCaption to "Arrastra y suelta aquí tus archivos PDF para guardarlos en la carpeta 'negro'."
+                Set piColumnSpan to 6
+                Set piColumnIndex to 0
+            End_Object
+        End_Object
+
+        // Único helper Drag & Drop para ambas carpetas usando OnFileDrop
+        Object oFileDropHelper is a cWebDragDropFileHelper
+            Property String psUltimoDestinoDrop ""
+            Set pbMultiFile to True
+
+            Procedure End_Construct_Object
+                Forward Send End_Construct_Object
+                Send RegisterDropTarget oBlancoGroup C_WebDropOnControl
+                Send RegisterDropTarget oNegroGroup C_WebDropOnControl
+            End_Procedure
+
+            Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+                String sSubCarpeta sDestino
+
+                If (hoDropTarget = oNegroGroup) Begin
+                    Move "negro" to sSubCarpeta
+                End
+                Else If (hoDropTarget = oBlancoGroup) Begin
+                    Move "blanco" to sSubCarpeta
+                End
+                Else Begin
+                    Function_Return ""
+                End
+
+                Set psUltimoDestinoDrop to sSubCarpeta
+                Get PrepararDestinoPDF sFileName iBytes sSubCarpeta to sDestino
+                Function_Return sDestino
+            End_Function
+
+            Procedure OnUploadFinished
+                String sDestino
+                Get psUltimoDestinoDrop to sDestino
+                Send MostrarResultadoSubida sDestino
+            End_Procedure
+        End_Object
+    End_Object
+
+End_Object

@@ -3,17 +3,5 @@ CurrentProject=WebApp.src
 Location=C:\Users\Manuel OCIO\Desktop\DataControl\DATAFLEX\Sprints_DATAFLEX\IdeSrc\Manuel OCIO_Studio.dsk
 CreateNew=3
 [TabWindows]
-GroupCount=1
+GroupCount=0
 HorizontalGroups=1
-[TabGroup0]
-GroupSize=40
-SelectedTab=0
-[Window0]
-Filename=Workspace Dashboard
-ViewType=101
-Top=26
-Left=0
-Bottom=963
-Right=1957
-TabIndex=0
-TabGroup=0
